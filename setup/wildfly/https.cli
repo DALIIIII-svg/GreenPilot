@@ -1,13 +1,16 @@
 # HTTPS listener with a PKCS#12 certificate (development: tools/certs/wildfly.p12 from setup/make-certs.ps1).
 set keystorePath=`:resolve-expression(expression=${tls.keystore})`
 set keystorePassword=`:resolve-expression(expression=${tls.password})`
+# TLS 1.3 + TLS 1.2 only; modern suites (no MD5, RC4, 3DES, DES, EXPORT, anonymous or NULL ciphers)
+set cipherFilter=\"DEFAULT:!MD5:!RC4:!3DES:!DES:!EXPORT:!aNULL:!eNULL\"
 if (outcome != success) of /subsystem=elytron/key-store=greenpilot-ks:read-resource
     /subsystem=elytron/key-store=greenpilot-ks:add(path=$keystorePath,type=PKCS12,credential-reference={clear-text=$keystorePassword})
     /subsystem=elytron/key-manager=greenpilot-km:add(key-store=greenpilot-ks,credential-reference={clear-text=$keystorePassword})
-    /subsystem=elytron/server-ssl-context=greenpilot-ssc:add(key-manager=greenpilot-km,protocols=["TLSv1.3","TLSv1.2"])
+    /subsystem=elytron/server-ssl-context=greenpilot-ssc:add(key-manager=greenpilot-km,protocols=["TLSv1.3","TLSv1.2"],cipher-suite-filter=$cipherFilter)
 else
     /subsystem=elytron/key-store=greenpilot-ks:write-attribute(name=path,value=$keystorePath)
     /subsystem=elytron/key-store=greenpilot-ks:write-attribute(name=credential-reference,value={clear-text=$keystorePassword})
     /subsystem=elytron/key-manager=greenpilot-km:write-attribute(name=credential-reference,value={clear-text=$keystorePassword})
+    /subsystem=elytron/server-ssl-context=greenpilot-ssc:write-attribute(name=cipher-suite-filter,value=$cipherFilter)
 end-if
 /subsystem=undertow/server=default-server/https-listener=https:write-attribute(name=ssl-context,value=greenpilot-ssc)

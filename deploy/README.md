@@ -15,7 +15,8 @@ The gateways (Raspberry Pi, or Node-RED on a PC for the simulation) connect to t
 | `linux/install.sh` | once: Java 25, WildFly 41 (systemd service), MongoDB 8, Mosquitto, certbot, swap on small VMs |
 | `linux/greenpilot.conf.example` | the server settings (domain, passwords); copied to `/etc/greenpilot/greenpilot.conf` |
 | `linux/configure.sh` | applies the settings: MQTT CA and accounts, WildFly environment, Let's Encrypt certificate |
-| `linux/certbot-deploy-hook.sh` | turns each new certificate into the keystore used by `https.cli` |
+| `linux/duckdns-hook.sh` | DNS-01 challenge: writes the `_acme-challenge` TXT record through the DuckDNS API |
+| `linux/certbot-deploy-hook.sh` | turns each new certificate into the keystore used by `https.cli` and reloads WildFly |
 | `linux/deploy.sh` | deploys a release; `--hosts` also runs the WildFly host scripts with the production properties |
 | `linux/wildfly.service` | systemd unit (WildFly as the `wildfly` user, allowed to use ports 80 and 443) |
 | `../.github/workflows/deploy.yml` | builds, tests, copies the release to the VM and runs `deploy.sh` |
@@ -35,6 +36,8 @@ The production values (domain, passwords) only exist on the server, in `/etc/gre
 
 With DuckDNS (free): create a name, e.g. `greenpilot`, and set its IP to the VM's public IP.
 Every sub-name (`user.`, `admin.`, `api.`, `iam.`, `mqtt.greenpilot.duckdns.org`) then points to the VM.
+The certificate is a wildcard `*.greenpilot.duckdns.org`, so every sub-name is covered, including one you add later.
+The bare name `greenpilot.duckdns.org` is not in the certificate: always use a sub-name.
 
 ## 3. Install and configure (once, on the VM)
 
@@ -44,9 +47,17 @@ From the repository root on your PC, copy the scripts:
 scp -r deploy/linux azureuser@<vm-ip>:~/greenpilot-setup
 ssh azureuser@<vm-ip>
 sudo bash ~/greenpilot-setup/install.sh
-sudo nano /etc/greenpilot/greenpilot.conf      # domain, e-mail, passwords (long random values)
+sudo nano /etc/greenpilot/greenpilot.conf      # domain, DuckDNS token, e-mail, passwords (long random values)
 sudo bash ~/greenpilot-setup/configure.sh
 ```
+
+The HTTPS certificate is issued with the DNS-01 challenge (TXT record set through the DuckDNS API), as a wildcard
+`*.<domain>`: every sub-name is covered, a new one cannot mismatch the certificate, and neither the issuance nor the
+automatic renewal needs port 80 or a WildFly stop. Renewals only reload WildFly. The MQTT broker keeps its own
+private CA on purpose (gateways import `ca.crt`), so `mqtt.<domain>` is validated against that CA, not Let's Encrypt.
+The web hosts send HSTS (`max-age=63072000; includeSubDomains`); `preload` is left out until the sub-name set is final.
+CAA records cannot be published on DuckDNS: the CAA check needs a domain whose DNS provider allows `issue` and
+`issuewild` for `letsencrypt.org`.
 
 `configure.sh` can be run again after changing the settings. Let's Encrypt renews the certificate by itself (certbot timer).
 

@@ -1,11 +1,17 @@
 # GreenPilot server settings, read by configure.sh, deploy.sh and the certificate hook.
 # Copy to /etc/greenpilot/greenpilot.conf, fill in, and keep it out of git (chmod 600).
 
-# Public domain: user.<DOMAIN>, admin.<DOMAIN>, api.<DOMAIN>, iam.<DOMAIN> and mqtt.<DOMAIN> must point to the server.
+# Public domain (DuckDNS): the wildcard certificate *.<DOMAIN> covers every sub-name,
+# current or added later (user., admin., api., iam., mqtt., ...). The bare domain is not covered: always use a sub-name.
+# All the names you use must point to the server (DuckDNS already answers for every sub-name).
 DOMAIN=greenpilot.duckdns.org
 
 # Let's Encrypt account (expiry warnings are sent here)
 LETSENCRYPT_EMAIL=you@example.com
+
+# DuckDNS token (duckdns.org, shown next to your subdomain): used by the DNS-01 challenge to create
+# the _acme-challenge TXT record. Secret: keep this file chmod 600.
+DUCKDNS_TOKEN=
 
 # Administrator created by the IAM on its first start
 IAM_ADMIN_USERNAME=admin@greenpilot.local

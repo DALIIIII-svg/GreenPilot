@@ -11,7 +11,7 @@ MQTT_DIR=/etc/greenpilot/mqtt
 [ "$(id -u)" -eq 0 ] || { echo "Run as root: sudo bash $0" >&2; exit 1; }
 [ -f "$CONF" ] || { echo "Missing $CONF (run install.sh first)" >&2; exit 1; }
 . "$CONF"
-for v in DOMAIN LETSENCRYPT_EMAIL IAM_ADMIN_USERNAME IAM_ADMIN_PASSWORD MQTT_BACKEND_PASSWORD MQTT_GATEWAYS KEYSTORE_PASSWORD; do
+for v in DOMAIN LETSENCRYPT_EMAIL DUCKDNS_TOKEN IAM_ADMIN_USERNAME IAM_ADMIN_PASSWORD MQTT_BACKEND_PASSWORD MQTT_GATEWAYS KEYSTORE_PASSWORD; do
     [ -n "${!v:-}" ] || { echo "Set $v in $CONF" >&2; exit 1; }
 done
 for gw in $MQTT_GATEWAYS; do
@@ -104,14 +104,26 @@ ENV
 chown root:wildfly /etc/greenpilot/wildfly.env
 umask 022
 
-echo "== HTTPS certificate (Let's Encrypt, port 80 must be open)"
+echo "== HTTPS certificate (Let's Encrypt wildcard, DNS-01 through DuckDNS)"
+case "$DOMAIN" in
+    *.duckdns.org) ;;
+    *) echo "linux/duckdns-hook.sh is written for DuckDNS; adapt it for $DOMAIN" >&2; exit 1 ;;
+esac
+# DNS CAA: warn when no record allows Let's Encrypt (DuckDNS cannot publish CAA records)
+caa=$(curl -fsS -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$DOMAIN&type=CAA" || true)
+if ! grep -q "letsencrypt.org" <<<"$caa"; then
+    echo "Warning: no CAA 'issue letsencrypt.org' record found for $DOMAIN." >&2
+    echo "         DuckDNS cannot publish CAA: use a domain whose DNS provider supports it." >&2
+fi
 hook=/etc/letsencrypt/renewal-hooks/deploy/greenpilot.sh
+dns_hook=/etc/greenpilot/duckdns-hook.sh
 install -D -m 755 "$HERE/certbot-deploy-hook.sh" "$hook"
-domains=()
-for n in user admin api iam; do domains+=(-d "$n.$DOMAIN"); done
-certbot certonly --standalone --non-interactive --agree-tos -m "$LETSENCRYPT_EMAIL" \
-    --cert-name greenpilot --expand --keep-until-expiring "${domains[@]}" \
-    --pre-hook "systemctl stop wildfly" --post-hook "systemctl start wildfly"
+install -D -m 755 "$HERE/duckdns-hook.sh" "$dns_hook"
+# one wildcard for every sub-name (user, admin, api, iam, mqtt, ...): a new host cannot mismatch the certificate,
+# and DNS-01 needs no port 80, so WildFly is never stopped for an issuance or a renewal
+certbot certonly --manual --preferred-challenges dns --non-interactive --agree-tos -m "$LETSENCRYPT_EMAIL" \
+    --cert-name greenpilot --expand --keep-until-expiring \
+    --manual-auth-hook "$dns_hook" -d "*.$DOMAIN"
 # the hook directory only runs on renewals; convert the current certificate now
 RENEWED_LINEAGE=/etc/letsencrypt/live/greenpilot bash "$hook"
 
