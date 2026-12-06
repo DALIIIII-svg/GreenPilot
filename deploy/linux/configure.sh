@@ -88,7 +88,7 @@ systemctl restart mosquitto
 echo "== WildFly environment (/etc/greenpilot/wildfly.env)"
 umask 027
 cat > /etc/greenpilot/wildfly.env <<ENV
-JAVA_OPTS=-Xms256m -Xmx${WILDFLY_HEAP:-1g} -XX:MetaspaceSize=96M -XX:MaxMetaspaceSize=320m -Djava.net.preferIPv4Stack=true -Djava.awt.headless=true
+JAVA_OPTS=-Xms256m -Xmx${WILDFLY_HEAP:-1g} -XX:MetaspaceSize=96M -XX:MaxMetaspaceSize=320m -Djava.net.preferIPv4Stack=true -Djava.awt.headless=true -Djdk.tls.namedGroups=X25519MLKEM768,secp384r1,secp521r1,x448,secp256r1
 JNOSQL_MONGODB_URL=mongodb://localhost:27017
 GP_JWT_ISSUER=https://iam.$DOMAIN
 GP_IAM_JWKS_URL=https://iam.$DOMAIN/jwks

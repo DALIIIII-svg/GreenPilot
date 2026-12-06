@@ -4,12 +4,13 @@ set keystorePassword=`:resolve-expression(expression=${tls.password})`
 if (outcome != success) of /subsystem=elytron/key-store=greenpilot-ks:read-resource
     /subsystem=elytron/key-store=greenpilot-ks:add(path=$keystorePath,type=PKCS12,credential-reference={clear-text=$keystorePassword})
     /subsystem=elytron/key-manager=greenpilot-km:add(key-store=greenpilot-ks,credential-reference={clear-text=$keystorePassword})
-    /subsystem=elytron/server-ssl-context=greenpilot-ssc:add(key-manager=greenpilot-km,protocols=["TLSv1.3"],cipher-suite-names="TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256")
+    /subsystem=elytron/server-ssl-context=greenpilot-ssc:add(key-manager=greenpilot-km,protocols=["TLSv1.3","TLSv1.2"],cipher-suite-filter="ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305",cipher-suite-names="TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256")
 else
     /subsystem=elytron/key-store=greenpilot-ks:write-attribute(name=path,value=$keystorePath)
     /subsystem=elytron/key-store=greenpilot-ks:write-attribute(name=credential-reference,value={clear-text=$keystorePassword})
     /subsystem=elytron/key-manager=greenpilot-km:write-attribute(name=credential-reference,value={clear-text=$keystorePassword})
-    /subsystem=elytron/server-ssl-context=greenpilot-ssc:write-attribute(name=protocols,value=["TLSv1.3"])
-    /subsystem=elytron/server-ssl-context=greenpilot-ssc:write-attribute(name=cipher-suite-names,value="TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256")
+    /subsystem=elytron/server-ssl-context=greenpilot-ssc:write-attribute(name=protocols,value=["TLSv1.3","TLSv1.2"])
+    /subsystem=elytron/server-ssl-context=greenpilot-ssc:write-attribute(name=cipher-suite-names,value="TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256")
+    /subsystem=elytron/server-ssl-context=greenpilot-ssc:write-attribute(name=cipher-suite-filter,value="ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305")
 end-if
 /subsystem=undertow/server=default-server/https-listener=https:write-attribute(name=ssl-context,value=greenpilot-ssc)
