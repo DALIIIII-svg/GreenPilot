@@ -1,5 +1,8 @@
-// The apps run on user.<domain> and admin.<domain>; the API and the IAM are their sibling hosts api.<domain> and iam.<domain>.
-const domain = location.hostname.match(/^(?:user|admin)\.(.+)$/i)?.[1] ?? 'greenpilot.local';
+// The Front Office runs on <domain> (user.<domain> in development), the Back Office on admin.<domain>;
+// the API and the IAM are their sibling hosts api.<domain> and iam.<domain>.
+const host = location.hostname;
+const domain = host.match(/^(?:user|admin|www)\.(.+)$/i)?.[1]
+  ?? (host.includes('.') && !/^[\d.]+$/.test(host) ? host : 'greenpilot.local');
 const port = location.port ? `:${location.port}` : '';
 const origin = (service) => `${location.protocol}//${service}.${domain}${port}`;
 

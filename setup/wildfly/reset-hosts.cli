@@ -42,6 +42,12 @@ end-if
 if (outcome == success) of /subsystem=undertow/server=default-server/host=default-host/filter-ref="Access-Control-Max-Age":read-resource
     /subsystem=undertow/server=default-server/host=default-host/filter-ref="Access-Control-Max-Age":remove
 end-if
+if (outcome == success) of /subsystem=undertow/server=default-server/host=default-host/filter-ref=www-to-domain:read-resource
+    /subsystem=undertow/server=default-server/host=default-host/filter-ref=www-to-domain:remove
+end-if
+if (outcome == success) of /subsystem=undertow/configuration=filter/rewrite=www-to-domain:read-resource
+    /subsystem=undertow/configuration=filter/rewrite=www-to-domain:remove
+end-if
 if (outcome == success) of /subsystem=undertow/configuration=filter/response-header=hsts-header:read-resource
     /subsystem=undertow/configuration=filter/response-header=hsts-header:remove
 end-if

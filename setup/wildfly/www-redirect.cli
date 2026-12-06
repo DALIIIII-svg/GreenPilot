@@ -1,0 +1,6 @@
+# Sends www.<domain> to <domain>, the Front Office's main address (permanent redirect, path and query kept).
+set domain=`:resolve-expression(expression=${default.domains})`
+set target=\"https://$domain%U%q\"
+set fromWww=\"equals(%v,'www.$domain')\"
+/subsystem=undertow/configuration=filter/rewrite=www-to-domain:add(target=$target,redirect=true)
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=www-to-domain:add(predicate=$fromWww,priority=1)

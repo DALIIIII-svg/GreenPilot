@@ -45,6 +45,7 @@ function Invoke-Cli([string]$Script, [string]$PropertiesName) {
 Invoke-Cli "reset-hosts.cli"
 Invoke-Cli "https.cli" "https"
 Invoke-Cli "default-host.cli" "default-host"
+Invoke-Cli "www-redirect.cli" "default-host"
 Invoke-Cli "add-host.cli" "admin-host"
 Invoke-Cli "add-api.cli" "api"
 Invoke-Cli "add-api.cli" "iam"
