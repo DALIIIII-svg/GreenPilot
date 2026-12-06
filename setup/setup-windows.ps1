@@ -10,7 +10,7 @@
 # =====================================================================
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
 
 $Root  = Split-Path -Parent $PSScriptRoot
 $Tools = Join-Path $Root "tools"
