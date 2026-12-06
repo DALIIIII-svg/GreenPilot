@@ -84,6 +84,7 @@ if $HOSTS; then
     run_cli reset-hosts.cli > /dev/null
     run_cli https.cli https
     run_cli default-host.cli default-host
+    run_cli www-redirect.cli default-host
     run_cli add-host.cli admin-host
     run_cli add-api.cli api
     run_cli add-api.cli iam
@@ -98,4 +99,4 @@ for _ in $(seq 1 30); do
     sleep 5
 done
 $healthy || echo "Warning: https://api.$DOMAIN/api/health does not answer yet, see: journalctl -u wildfly" >&2
-echo "Front Office https://user.$DOMAIN   Back Office https://admin.$DOMAIN"
+echo "Front Office https://$DOMAIN   Back Office https://admin.$DOMAIN"

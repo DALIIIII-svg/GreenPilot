@@ -17,7 +17,7 @@ done
 for gw in $MQTT_GATEWAYS; do
     [ -n "${gw#*:}" ] && [ "${gw#*:}" != "$gw" ] || { echo "MQTT_GATEWAYS: '$gw' has no password (expected user:password)" >&2; exit 1; }
 done
-NAMES="user.$DOMAIN admin.$DOMAIN api.$DOMAIN iam.$DOMAIN mqtt.$DOMAIN"
+NAMES="$DOMAIN www.$DOMAIN admin.$DOMAIN api.$DOMAIN iam.$DOMAIN mqtt.$DOMAIN"
 
 echo "== the server reaches its own names locally (API -> IAM keys, API -> broker)"
 sed -i '/# greenpilot$/d' /etc/hosts
@@ -92,7 +92,7 @@ JAVA_OPTS=-Xms256m -Xmx${WILDFLY_HEAP:-1g} -XX:MetaspaceSize=96M -XX:MaxMetaspac
 JNOSQL_MONGODB_URL=mongodb://localhost:27017
 GP_JWT_ISSUER=https://iam.$DOMAIN
 GP_IAM_JWKS_URL=https://iam.$DOMAIN/jwks
-GP_IAM_PWA_REDIRECT_URIS=https://user.$DOMAIN/callback.html,https://admin.$DOMAIN/callback.html,https://api.$DOMAIN/live-demo.html
+GP_IAM_PWA_REDIRECT_URIS=https://$DOMAIN/callback.html,https://admin.$DOMAIN/callback.html,https://api.$DOMAIN/live-demo.html
 GP_IAM_ADMIN_USERNAME=$IAM_ADMIN_USERNAME
 GP_IAM_ADMIN_PASSWORD=$IAM_ADMIN_PASSWORD
 GP_MQTT_URL=ssl://mqtt.$DOMAIN:8883
@@ -107,8 +107,8 @@ umask 022
 echo "== HTTPS certificate (Let's Encrypt, port 80 must be open)"
 hook=/etc/letsencrypt/renewal-hooks/deploy/greenpilot.sh
 install -D -m 755 "$HERE/certbot-deploy-hook.sh" "$hook"
-domains=()
-for n in user admin api iam; do domains+=(-d "$n.$DOMAIN"); done
+domains=(-d "$DOMAIN" -d "www.$DOMAIN")
+for n in admin api iam; do domains+=(-d "$n.$DOMAIN"); done
 certbot certonly --standalone --non-interactive --agree-tos -m "$LETSENCRYPT_EMAIL" \
     --cert-name greenpilot --expand --keep-until-expiring "${domains[@]}" \
     --pre-hook "systemctl stop wildfly" --post-hook "systemctl start wildfly"
