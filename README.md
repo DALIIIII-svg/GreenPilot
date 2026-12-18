@@ -98,6 +98,7 @@ HTTP to HTTPS redirection, the SPA router, `Cache-Control`, `X-Content-Type-Opti
 |---|---|---|
 | Dashboard | grower | latest readings, soil moisture forecast, 24 h chart, irrigation |
 | Incidents / incident detail | grower | disease alerts, photo with detection boxes, acknowledge → review → close |
+| Plant health | grower | take or choose a bell pepper leaf photo and get an immediate model classification |
 | History | grower | measurements, forecast vs measured, camera inspections, CSV export |
 | Nearby | grower | map of the greenhouses, search around the phone's location |
 | Sites & devices | admin | greenhouses, zones, limits, devices and their Thing Descriptions |
@@ -142,6 +143,7 @@ never cached by the service worker. The live updates come from the WebSocket bel
 | PUT | /devices/{id} | admin |
 | GET | /measurements, /forecasts, /inspections (?siteId&…&from&to&limit) | read |
 | POST | /irrigation `{siteId,durationSec}` → 202 | read + control |
+| POST | /vision/predict `{siteId,image}` | read; returns the bell pepper leaf classification and confidence |
 | GET | /incidents?siteId&status, /incidents/{id} | read |
 | POST | /incidents/{id}/ack, /review, /close (If-Match) | read + incidents:manage |
 | GET | /images/{imageKey} | read |

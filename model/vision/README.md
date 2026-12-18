@@ -171,6 +171,10 @@ onnx_path = best_model.export(
 
 The exported ONNX model can be used as a starting point for deployment in compatible inference environments.
 
+The Grower Front Office uses the checked-in `best.onnx` file. The API packages a copy at
+`middleware/api/src/main/resources/vision/best.onnx` and runs classification for `POST /api/vision/predict`.
+That endpoint returns the predicted class (`Bacterial_Spot` or `Healthy`) and confidence; it does not store the photo.
+
 ## Generated artifacts
 
 After successfully running the notebook, the main artifacts are:
