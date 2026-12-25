@@ -14,6 +14,7 @@ const $ = (id) => document.getElementById(id);
 route('/dashboard', () => import('./pages/dashboard.js'));
 route('/incidents', () => import('./pages/incidents.js'));
 route('/incidents/:id', () => import('./pages/incident.js'));
+route('/plant-check', () => import('./pages/plant-check.js'));
 route('/history', () => import('./pages/history.js'));
 route('/nearby', () => import('./pages/nearby.js'));
 

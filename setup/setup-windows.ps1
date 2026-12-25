@@ -23,7 +23,9 @@ function Get-Portable([string]$Url, [string]$Name) {
     Write-Host "    downloading $Url"
     Invoke-WebRequest -Uri $Url -OutFile $zip -UseBasicParsing
     if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
-    Expand-Archive -Path $zip -DestinationPath $tmp
+    New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+    & tar.exe -xf $zip -C $tmp
+    if ($LASTEXITCODE -ne 0) { throw "failed to extract $zip (exit $LASTEXITCODE)" }
     $inner = Get-ChildItem $tmp -Directory | Select-Object -First 1
     if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
     Move-Item $inner.FullName $dest
@@ -32,7 +34,10 @@ function Get-Portable([string]$Url, [string]$Name) {
 }
 
 Write-Host "[1/6] JDK 25 (Eclipse Temurin, current LTS)"
-if ((Test-Path "$Tools\jdk\bin\java.exe") -and ((& "$Tools\jdk\bin\java.exe" -version 2>&1 | Out-String) -match '"25')) { Write-Host "    already installed" }
+$jdkOutput = if (Test-Path "$Tools\jdk\bin\java.exe") {
+    & cmd.exe /d /c "`"$Tools\jdk\bin\java.exe`" -version 2>&1"
+}
+if ($jdkOutput -match 'version "25') { Write-Host "    already installed" }
 else { Get-Portable "https://api.adoptium.net/v3/binary/latest/25/ga/windows/x64/jdk/hotspot/normal/eclipse" "jdk" }
 
 Write-Host "[2/6] Apache Maven 3.9.11"

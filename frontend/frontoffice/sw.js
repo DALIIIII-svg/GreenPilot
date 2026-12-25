@@ -1,4 +1,4 @@
-const CACHE = 'greenpilot-frontoffice-v5';
+const CACHE = 'greenpilot-frontoffice-v7';
 const SHELL = [
   './',
   'index.html',
@@ -19,6 +19,7 @@ const SHELL = [
   'js/pages/dashboard.js',
   'js/pages/incidents.js',
   'js/pages/incident.js',
+  'js/pages/plant-check.js',
   'js/pages/history.js',
   'js/pages/nearby.js',
   'vendor/leaflet/leaflet.js',
