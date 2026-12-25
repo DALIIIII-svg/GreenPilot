@@ -2,27 +2,51 @@ import { api } from '../api.js';
 import { currentSite } from '../state.js';
 import { h, emptyState, errorBox, pageHead, panel, fill, dialog } from '../ui.js';
 
-function jpegData(file) {
-  return new Promise(async (resolve, reject) => {
-    try {
-      const bitmap = await createImageBitmap(file);
-      const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close();
-      canvas.toBlob((blob) => {
-        if (!blob) return reject(new Error('This photo could not be prepared. Please try another one.'));
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(',')[1]);
-        reader.onerror = () => reject(new Error('This photo could not be read.'));
-        reader.readAsDataURL(blob);
-      }, 'image/jpeg', 0.86);
-    } catch {
-      reject(new Error('This photo format is not supported. Please choose a JPG or PNG photo.'));
-    }
+const MAX_SIDE = 1280;
+const JPEG_QUALITY = 0.86;
+// Below this, the two-class model is guessing: say so instead of showing a verdict.
+const MIN_CONFIDENCE = 0.7;
+
+/** Draws a source (image bitmap or video frame) into a JPEG no larger than MAX_SIDE. */
+function toJpeg(source, width, height, mirror = false) {
+  const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const context = canvas.getContext('2d');
+  if (mirror) {
+    context.translate(canvas.width, 0);
+    context.scale(-1, 1);
+  }
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob(
+    (blob) => (blob ? resolve(blob) : reject(new Error('This photo could not be prepared. Please try another one.'))),
+    'image/jpeg', JPEG_QUALITY));
+}
+
+function base64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(new Error('This photo could not be read.'));
+    reader.readAsDataURL(blob);
   });
+}
+
+/** Camera captures are already small JPEGs; gallery photos are re-encoded (this also applies EXIF rotation). */
+async function jpegData(file, prepared) {
+  if (prepared) return base64(file);
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error('This photo format is not supported. Please choose a JPG or PNG photo.');
+  }
+  try {
+    return await base64(await toJpeg(bitmap, bitmap.width, bitmap.height));
+  } finally {
+    bitmap.close();
+  }
 }
 
 export async function render(view) {
@@ -33,6 +57,7 @@ export async function render(view) {
   }
 
   let selectedFile = null;
+  let selectedPrepared = false;
   let previewUrl = null;
   let busy = false;
   let cameraStream = null;
@@ -43,13 +68,14 @@ export async function render(view) {
   const cameraFallback = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
   const gallery = h('input', { type: 'file', accept: 'image/*', hidden: true });
 
-  function choose(file) {
+  function choose(file, prepared = false) {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       fill(result, errorBox(new Error('Choose an image file.')));
       return;
     }
     selectedFile = file;
+    selectedPrepared = prepared;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(file);
     preview.src = previewUrl;
@@ -61,11 +87,24 @@ export async function render(view) {
   cameraFallback.addEventListener('change', () => choose(cameraFallback.files?.[0]));
   gallery.addEventListener('change', () => choose(gallery.files?.[0]));
 
+  function cameraUnavailable(error) {
+    const denied = error?.name === 'NotAllowedError' || error?.name === 'SecurityError';
+    fill(result, h('div', { class: 'alert' },
+      h('p', {}, denied
+        ? 'Camera access was refused. Allow the camera for this site in your browser settings, or use your phone\'s camera app.'
+        : 'The camera could not be started here. You can use your phone\'s camera app instead.'),
+      h('div', { class: 'plant-check-actions' },
+        // A real tap: browsers block file pickers opened by script after a delay.
+        h('button', { class: 'btn', type: 'button', onclick: () => cameraFallback.click() }, 'Open the camera app'),
+        h('button', { class: 'btn', type: 'button', onclick: () => gallery.click() }, 'Choose from gallery'))));
+  }
+
   async function openCamera() {
     if (!navigator.mediaDevices?.getUserMedia) {
-      cameraFallback.click();
+      cameraFallback.click(); // still inside the tap that called us
       return;
     }
+    fill(result);
 
     const video = h('video', {
       class: 'plant-check-camera',
@@ -126,7 +165,7 @@ export async function render(view) {
             cameraStatus.textContent = 'This camera could not be opened. Try the other camera.';
           }
         },
-      }, 'Rotate camera');
+      }, 'Switch camera');
 
       captureDialog = dialog('Take a photo', h('div', { class: 'plant-check-camera-wrap' }, video, cameraStatus), [
         switchCamera,
@@ -138,35 +177,26 @@ export async function render(view) {
         h('button', {
           class: 'btn btn-primary',
           type: 'button',
-          onclick: () => {
+          onclick: async () => {
             if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
               fill(cameraStatus, 'Wait for the camera preview.');
               return;
             }
-            const canvas = document.createElement('canvas');
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            const context = canvas.getContext('2d');
-            if (facingMode === 'user') {
-              context.translate(canvas.width, 0);
-              context.scale(-1, 1);
-            }
-            context.drawImage(video, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob((blob) => {
-              if (!blob) {
-                fill(cameraStatus, 'This photo could not be captured.');
-                return;
-              }
-              choose(new File([blob], 'camera.jpg', { type: 'image/jpeg' }));
+            try {
+              const blob = await toJpeg(video, video.videoWidth, video.videoHeight, facingMode === 'user');
+              choose(new File([blob], 'camera.jpg', { type: 'image/jpeg' }), true);
               captureDialog.close();
-            }, 'image/jpeg', 0.86);
+            } catch {
+              fill(cameraStatus, 'This photo could not be captured.');
+            }
           },
         }, 'Capture'),
       ]);
       captureDialog.el.addEventListener('close', stopCamera, { once: true });
     } catch (error) {
       stopCamera();
-      cameraFallback.click();
+      captureDialog?.close();
+      cameraUnavailable(error);
     }
   }
 
@@ -180,13 +210,20 @@ export async function render(view) {
       status.textContent = 'Analyzing your photo…';
       fill(result);
       try {
-        const image = await jpegData(selectedFile);
+        const image = await jpegData(selectedFile, selectedPrepared);
         const prediction = await api.post('/vision/predict', { siteId: site.id, image });
-        const healthy = prediction.label === 'Healthy';
-        const title = healthy ? 'No bacterial spot detected' : 'Possible bacterial spot detected';
-        fill(result, h('div', { class: `plant-check-result${healthy ? '' : ' suspected'}` },
-          h('h3', {}, title),
-          h('p', {}, `Model confidence: ${Math.round(prediction.confidence * 100)}%`)));
+        const confidence = `Model confidence: ${Math.round(prediction.confidence * 100)}%`;
+        if (prediction.confidence < MIN_CONFIDENCE) {
+          fill(result, h('div', { class: 'plant-check-result uncertain' },
+            h('h3', {}, 'Uncertain result'),
+            h('p', {}, 'The model cannot tell from this photo. Retake it with one leaf filling the frame, in good light.'),
+            h('p', { class: 'small' }, confidence)));
+        } else {
+          const healthy = prediction.label === 'Healthy';
+          fill(result, h('div', { class: `plant-check-result${healthy ? '' : ' suspected'}` },
+            h('h3', {}, healthy ? 'No bacterial spot detected' : 'Possible bacterial spot detected'),
+            h('p', {}, confidence)));
+        }
         status.textContent = '';
       } catch (error) {
         status.textContent = '';

@@ -1,4 +1,4 @@
-const CACHE = 'greenpilot-frontoffice-v6';
+const CACHE = 'greenpilot-frontoffice-v7';
 const SHELL = [
   './',
   'index.html',

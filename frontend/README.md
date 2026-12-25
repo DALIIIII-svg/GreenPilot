@@ -33,7 +33,7 @@ The `js/` and `js/pages/` layout is the same in both apps.
 
 ## 3. Front Office
 
-The Front Office is for growers. It provides the greenhouse dashboard, incident list and detail, measurement history and export, nearby greenhouse map, a plant health photo check, OAuth sign-in, and session controls. The photo check accepts a camera photo or a gallery image, then displays the bell pepper leaf model's healthy / suspected bacterial spot classification. It does not save the submitted photo. It contains no administrative pages or administration navigation and requests only grower scopes.
+The Front Office is for growers. It provides the greenhouse dashboard, incident list and detail, measurement history and export, nearby greenhouse map, a plant health photo check, OAuth sign-in, and session controls. The photo check accepts a camera photo or a gallery image, then displays the bell pepper leaf model's healthy / suspected bacterial spot classification (below 70 % confidence it shows "uncertain result" and asks for a new photo). It does not save the submitted photo. It contains no administrative pages or administration navigation and requests only grower scopes.
 
 Technologies are native HTML, CSS, JavaScript ES modules, browser APIs, and Leaflet 1.9.4. The app entry and route table are in `js/app.js`; API and OAuth modules are in `js/api.js` and `js/auth.js`; individual screens are in `js/pages/`.
 
