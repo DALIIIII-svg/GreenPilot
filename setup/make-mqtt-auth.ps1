@@ -9,7 +9,10 @@ New-Item -ItemType Directory -Force -Path $Conf | Out-Null
 $pwFile = "$Conf\passwords.txt"
 if (Test-Path $pwFile) { Remove-Item $pwFile -Force }
 & "$Mq\mosquitto_passwd.exe" -c -b $pwFile backend $MqttBackendPassword
-& "$Mq\mosquitto_passwd.exe" -b $pwFile $MqttGatewayUser $MqttGatewayPassword
+foreach ($gw in $MqttGateways.Keys) {
+    & "$Mq\mosquitto_passwd.exe" -b $pwFile $gw $MqttGateways[$gw]
+}
+Write-Host "    gateway accounts: $($MqttGateways.Keys -join ', ') (restart Mosquitto to load them)"
 
 @"
 # ---- GreenPilot MQTT access control ----
