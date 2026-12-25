@@ -35,6 +35,9 @@ Thumbs.db
 # IoT gateway runtime files and PlatformIO build output
 /iot/gateway/flows_cred.json
 /iot/gateway/context/
+# extra gateways started on the same PC (start-gateway.ps1 -GatewayId pi-02): flow copy, login, context
+/iot/gateway/flows-*.json
+/iot/gateway/context-*/
 /iot/gateway/.config.*.json
 /iot/gateway/.config.*.backup
 /iot/gateway/.flows*.backup
@@ -43,5 +46,6 @@ Thumbs.db
 
 # Edge ML runtime state and training data (the release manifests record the dataset checksums)
 /iot/edge-ml/state/
+/iot/edge-ml/state-*/
 /model/forecast/data/raw/
 __pycache__/

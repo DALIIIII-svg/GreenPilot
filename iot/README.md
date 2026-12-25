@@ -31,6 +31,30 @@ ESP32 field node  --WebSocket/JSON-->  Node-RED gateway  --MQTT v5/TLS-->  Mosqu
    It collects 20 minutes of readings, then forecasts each zone 30 minutes ahead every minute.
 5. Open the PWA: the readings update, *Water now* switches the pump on, and each soil card shows the forecast.
 
+## Several greenhouses on one PC
+
+One gateway per greenhouse. Each gateway has its own broker account (username = gateway id, ACL on its own topics),
+its own port, offline buffer and broker login; the cloud attaches its messages to the site with that gateway id.
+
+1. Once: `setup\make-mqtt-auth.ps1` creates the accounts listed in `$MqttGateways` (`setup\env.ps1`: pi-01, pi-02,
+   pi-03), then restart Mosquitto.
+2. Back Office > Sites > New greenhouse: id `greenhouse-02`, gateway id `pi-02`, zones `A` and `B`, another location;
+   then give the grower access to it (Users & access).
+3. In separate windows:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File setup\start-gateway.ps1 -GatewayId pi-02 -Port 1881
+   powershell -ExecutionPolicy Bypass -File setup\start-esp32-sim.ps1 -Port 1881 -DeviceId esp32-node-02
+   powershell -ExecutionPolicy Bypass -File setup\start-forecast.ps1 -GatewayId pi-02 -Port 1881   # optional
+   ```
+4. Back Office > Sites > `greenhouse-02` > Add device: id `esp32-node-02`, kind `ESP32_NODE`, zones `A` and `B`.
+   Device ids are unique across all greenhouses, so `esp32-node` stays with `greenhouse-01`. Thing Description: paste the
+   `thingDescription` object of `samples/device-esp32-node.json` (not the whole file) with `greenhouse-01` replaced by
+   `greenhouse-02` and port `1880` by `1881`. Keep the `things/esp32-node/...` paths: they are the local paths of every
+   gateway, whatever the device id.
+
+The first greenhouse keeps the defaults (pi-01, port 1880, Wokwi or simulator). The extra gateway runs a copy of
+`gateway/flows.json` refreshed at every start, so edit the flows from the pi-01 gateway.
+
 ## ESP32 <-> gateway messages (JSON text frames)
 
 | Direction | `type` | Fields |

@@ -10,6 +10,13 @@ $Certs = "$Root\tools\certs"
 $MqttBackendPassword = "backend-dev-password"   # DEVELOPMENT values - change for a real deployment
 $MqttGatewayUser     = "pi-01"
 $MqttGatewayPassword = "pi01-dev-password"
+# Every gateway (one per greenhouse) has its own broker account: username = gatewayId.
+# make-mqtt-auth.ps1 creates these accounts; start-gateway.ps1 -GatewayId pi-02 uses them.
+$MqttGateways = [ordered]@{
+    $MqttGatewayUser = $MqttGatewayPassword
+    "pi-02"          = "pi02-dev-password"
+    "pi-03"          = "pi03-dev-password"
+}
 
 # ---- overrides of microprofile-config.properties (both WARs) ----
 $env:JNOSQL_MONGODB_URL           = "mongodb://localhost:27017"

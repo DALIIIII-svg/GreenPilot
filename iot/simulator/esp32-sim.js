@@ -3,7 +3,7 @@ const readline = require('readline');
 
 const url = process.env.GW_FIELD_URL || 'ws://localhost:1880/ws/esp32';
 const telemetryMs = Number(process.env.TELEMETRY_SEC || 15) * 1000;
-const deviceId = 'esp32-node';
+const deviceId = process.env.GW_DEVICE_ID || 'esp32-node';
 
 const state = {
     soil: { A: 45, B: 40 },
